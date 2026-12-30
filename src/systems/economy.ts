@@ -26,7 +26,7 @@ export function makeDefaultSettings(): ShopSettings {
     bgmVol: 0.32,
     voiceVol: 0.75,
     voiceMode: 'tts',
-    bloomEnabled: true,
+    bloomEnabled: false,
     invertX: false,
     invertY: false,
     showPerf: false,

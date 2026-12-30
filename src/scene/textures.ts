@@ -633,6 +633,28 @@ export function makeCustomerFaceTexture(
   return toTexture(c, 1, 1, true);
 }
 
+function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+): void {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.lineTo(x + w - rad, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+  ctx.lineTo(x + w, y + h - rad);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  ctx.lineTo(x + rad, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+  ctx.lineTo(x, y + rad);
+  ctx.quadraticCurveTo(x, y, x + rad, y);
+  ctx.closePath();
+}
+
 /** Cached 3D Stock Quantity Sprite Badge (zero leak cache!) */
 const qtyBadgeCache = new Map<string, THREE.CanvasTexture>();
 
@@ -644,8 +666,7 @@ export function getQtyBadgeTexture(qty: number): THREE.CanvasTexture {
   const [c, ctx] = makeCanvas(128, 64);
   const bg = qty <= 0 ? '#fda4af' : qty <= 1 ? '#ffd15c' : '#fff7ea';
   ctx.fillStyle = bg;
-  ctx.beginPath();
-  ctx.roundRect(6, 6, 116, 52, 24);
+  drawRoundedRect(ctx, 6, 6, 116, 52, 24);
   ctx.fill();
   ctx.strokeStyle = '#2b1f3a';
   ctx.lineWidth = 6;
@@ -666,8 +687,7 @@ export function getQtyBadgeTexture(qty: number): THREE.CanvasTexture {
 export function makeFloatingBadgeTexture(emoji: string, label: string, bg = '#fff7ea'): THREE.CanvasTexture {
   const [c, ctx] = makeCanvas(340, 96);
   ctx.fillStyle = bg;
-  ctx.beginPath();
-  ctx.roundRect(8, 8, 324, 80, 36);
+  drawRoundedRect(ctx, 8, 8, 324, 80, 36);
   ctx.fill();
   ctx.strokeStyle = '#2b1f3a';
   ctx.lineWidth = 8;

@@ -18,8 +18,9 @@ export function createHKProductMesh(sku: ProductSKU): THREE.Group {
     const glassMat = new THREE.MeshPhysicalMaterial({
       color: isSoda ? 0x34d399 : 0xd6b078,
       roughness: 0.12,
-      metalness: 0.05,
-      transmission: isSoda ? 0.45 : 0.15,
+      metalness: 0.1,
+      transparent: isSoda,
+      opacity: isSoda ? 0.86 : 1.0,
       clearcoat: 1.0,
       clearcoatRoughness: 0.08,
     });
