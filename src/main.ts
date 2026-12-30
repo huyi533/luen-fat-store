@@ -52,9 +52,30 @@ import './ui/styles.css';
 import { buildAppShellHtml } from './ui/templates';
 import { runTactileWorkbench } from './ui/workbenches';
 
-// Mount UI shell
+// Mount UI shell immediately
 const appRoot = document.getElementById('app')!;
 appRoot.innerHTML = buildAppShellHtml();
+
+let gameStarted = false;
+const showBootError = (msg: string) => {
+  const btn = document.getElementById('start-btn');
+  if (btn) {
+    btn.textContent = '⚠️ 瀏覽器未支援 3D WebGL（請用 Safari / Chrome 開啟）';
+    btn.setAttribute('style', 'width:100%;padding:12px;font-size:13px;background:#FDA4AF;');
+  }
+  const card = document.querySelector('.intro-card');
+  if (card && !document.getElementById('boot-err-box')) {
+    const box = document.createElement('div');
+    box.id = 'boot-err-box';
+    box.className = 'info-banner';
+    box.style.background = '#FFE4E6';
+    box.textContent = `載入錯誤：${msg}`;
+    card.appendChild(box);
+  }
+};
+window.addEventListener('error', (ev) => {
+  if (!gameStarted && ev.message) showBootError(ev.message);
+});
 
 const canvasContainer = document.getElementById('canvas-container')!;
 const joyZone = document.getElementById('joystick-zone')!;
@@ -65,11 +86,17 @@ let save: ShopSaveData = loadShopProgress();
 const audio = new ShopAudioEngine();
 audio.applySettings(save.settings);
 
-const shopScene = new ShopScene(canvasContainer);
-shopScene.bloomEnabled = save.settings.bloomEnabled;
-shopScene.syncUpgrades(save.upgrades);
-shopScene.bottleCrate.setCount(save.bottlesInCrate);
-shopScene.updateCalendar(save.month, save.day);
+let shopScene!: ShopScene;
+try {
+  shopScene = new ShopScene(canvasContainer);
+  shopScene.bloomEnabled = save.settings.bloomEnabled;
+  shopScene.syncUpgrades(save.upgrades);
+  shopScene.bottleCrate.setCount(save.bottlesInCrate);
+  shopScene.updateCalendar(save.month, save.day);
+} catch (err) {
+  showBootError(err instanceof Error ? err.message : String(err));
+  throw err;
+}
 
 // Runtime State
 let introOpen = true;
@@ -1513,7 +1540,6 @@ function syncSettingsUI(): void {
 }
 
 // === EVENT WIRING ===
-let gameStarted = false;
 const startGameHandler = (e?: Event) => {
   if (e) e.preventDefault();
   if (gameStarted) return;

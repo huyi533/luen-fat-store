@@ -90,9 +90,9 @@ export class ShopScene {
   public readonly scene: THREE.Scene;
   public readonly camera: THREE.PerspectiveCamera;
   public readonly renderer: THREE.WebGLRenderer;
-  private composer: EffectComposer;
-  private bloomPass: UnrealBloomPass;
-  public bloomEnabled = true;
+  private composer: EffectComposer | null = null;
+  private bloomPass: UnrealBloomPass | null = null;
+  public bloomEnabled = false;
 
   public readonly interactiveMeshes: THREE.Object3D[] = [];
   public readonly raycaster = new THREE.Raycaster();
@@ -169,42 +169,40 @@ export class ShopScene {
     this.camera.add(this.handAnchor);
     this.scene.add(this.camera);
 
-    this.renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      powerPreference: 'high-performance',
-    });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        powerPreference: 'default',
+      });
+    } catch {
+      renderer = new THREE.WebGLRenderer({ antialias: false });
+    }
+    this.renderer = renderer;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     this.renderer.setSize(initW, initH);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 0.92;
+    this.renderer.toneMappingExposure = 0.94;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(this.renderer.domElement);
 
-    // Subtle warm indoor PMREM environment (defensive fallback if unsupported)
-    try {
-      const pmrem = new THREE.PMREMGenerator(this.renderer);
-      const roomEnv = new RoomEnvironment();
-      this.scene.environment = pmrem.fromScene(roomEnv, 0.04).texture;
-      this.scene.environmentIntensity = 0.42;
-      roomEnv.dispose();
-      pmrem.dispose();
-    } catch {
-      // Proceed cleanly with direct lights
+    // Lightweight warm PMREM environment (skip on iOS/iPadOS WKWebView to prevent slow/OOM startup)
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (!isIOS) {
+      try {
+        const pmrem = new THREE.PMREMGenerator(this.renderer);
+        const roomEnv = new RoomEnvironment();
+        this.scene.environment = pmrem.fromScene(roomEnv, 0.04).texture;
+        this.scene.environmentIntensity = 0.42;
+        roomEnv.dispose();
+        pmrem.dispose();
+      } catch {
+        // Proceed cleanly with direct lights
+      }
     }
-
-    // Post-processing selective bloom (safe fallback to direct render)
-    this.composer = new EffectComposer(this.renderer);
-    this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(initW, initH),
-      0.3,
-      0.55,
-      0.85,
-    );
-    this.composer.addPass(this.bloomPass);
-    this.composer.addPass(new OutputPass());
 
     if (typeof ResizeObserver !== 'undefined') {
       const ro = new ResizeObserver(() => {
@@ -227,22 +225,43 @@ export class ShopScene {
     this.updateTimeAndWeatherVisuals(9.5, 'clear');
   }
 
+  private ensureComposer(): boolean {
+    if (this.composer) return true;
+    try {
+      const sz = new THREE.Vector2();
+      this.renderer.getSize(sz);
+      const w = Math.max(320, sz.x);
+      const h = Math.max(240, sz.y);
+      this.composer = new EffectComposer(this.renderer);
+      this.composer.addPass(new RenderPass(this.scene, this.camera));
+      this.bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), 0.3, 0.55, 0.85);
+      this.composer.addPass(this.bloomPass);
+      this.composer.addPass(new OutputPass());
+      return true;
+    } catch {
+      this.composer = null;
+      this.bloomPass = null;
+      this.bloomEnabled = false;
+      return false;
+    }
+  }
+
   private registerInteractive(obj: THREE.Object3D): void {
     this.interactiveMeshes.push(obj);
   }
 
   private buildLighting(): void {
-    this.ambientLight = new THREE.AmbientLight(0xffe7cc, 0.62);
+    this.ambientLight = new THREE.AmbientLight(0xffe7cc, 0.68);
     this.scene.add(this.ambientLight);
 
-    this.hemiLight = new THREE.HemisphereLight(0xffe4be, 0x4b3124, 0.48);
+    this.hemiLight = new THREE.HemisphereLight(0xffe4be, 0x4b3124, 0.52);
     this.scene.add(this.hemiLight);
 
     // Warm overhead Hong Kong green-enamel pendant lamp over counter
-    this.tungstenLight = new THREE.PointLight(0xffbe6b, 1.35, 10.5, 1.4);
+    this.tungstenLight = new THREE.PointLight(0xffbe6b, 1.4, 10.5, 1.4);
     this.tungstenLight.position.set(0.0, 2.72, 1.15);
     this.tungstenLight.castShadow = true;
-    this.tungstenLight.shadow.mapSize.set(1024, 1024);
+    this.tungstenLight.shadow.mapSize.set(512, 512);
     this.tungstenLight.shadow.bias = -0.0012;
     this.scene.add(this.tungstenLight);
 
@@ -1406,8 +1425,8 @@ export class ShopScene {
     this.camera.aspect = w / safeH;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, safeH);
-    this.composer.setSize(w, safeH);
-    this.bloomPass.setSize(w, safeH);
+    if (this.composer) this.composer.setSize(w, safeH);
+    if (this.bloomPass) this.bloomPass.setSize(w, safeH);
   }
 
   public stepAnimations(dt: number, elapsed: number, onThunder?: () => void): void {
@@ -1493,7 +1512,7 @@ export class ShopScene {
   }
 
   public render(): void {
-    if (this.bloomEnabled) {
+    if (this.bloomEnabled && this.ensureComposer() && this.composer) {
       try {
         this.composer.render();
         return;
