@@ -1,0 +1,640 @@
+/* =========================================================================
+   聯發士多 × Cozy Byte Café Style (v6.0)
+   Frosted Deep-Plum Translucent Pills + Warm Cream Cards + Pastel-Candy Accents
+   ========================================================================= */
+
+:root {
+  --plum-glass: rgba(34, 24, 52, 0.88);
+  --plum-solid: #241838;
+  --plum-soft: #3a2b54;
+  --cream: #fff8ee;
+  --cream-soft: #f5ead9;
+  --mint: #6ee7c8;
+  --mint-deep: #34d399;
+  --lavender: #c4b5fd;
+  --coral: #fda4af;
+  --gold: #fde047;
+  --ink: #241838;
+  --ink-muted: #6b5b7b;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+html, body, #app {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #1e1936;
+  font-family: "PingFang HK", "Noto Sans TC", "Rounded Mplus 1c", "Microsoft JhengHei", system-ui, sans-serif;
+  color: var(--ink);
+}
+
+#stage-wrap {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#cozy-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: pointer;
+}
+
+/* Frosted Deep-Plum Pill & Cream Card Primitives */
+.cb-pill {
+  background: var(--plum-glass);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--cream);
+  border: 1.5px solid rgba(255, 248, 238, 0.16);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 12.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  box-shadow: 0 6px 18px rgba(10, 6, 22, 0.36);
+  pointer-events: auto;
+}
+
+.cb-btn {
+  appearance: none;
+  border: none;
+  border-radius: 999px;
+  padding: 8px 15px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 900;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-shadow: 0 4px 12px rgba(15, 10, 30, 0.28);
+  transition: transform 0.1s ease, filter 0.12s ease;
+  white-space: nowrap;
+}
+.cb-btn:active:not(:disabled) { transform: scale(0.95); }
+.cb-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.cb-btn.cream { background: var(--cream); color: var(--ink); }
+.cb-btn.mint { background: linear-gradient(135deg, #7ef2d4 0%, #4dd9b4 100%); color: var(--ink); }
+.cb-btn.lavender { background: linear-gradient(135deg, #d8cbff 0%, #b59eff 100%); color: var(--ink); }
+.cb-btn.coral { background: linear-gradient(135deg, #fecdd3 0%, #fb8da0 100%); color: var(--ink); }
+.cb-btn.gold { background: linear-gradient(135deg, #fef08a 0%, #facc15 100%); color: var(--ink); }
+.cb-btn.plum { background: var(--plum-glass); color: var(--cream); border: 1.5px solid rgba(255, 248, 238, 0.18); }
+
+.cb-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #f43f5e;
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 900;
+  border: 2px solid var(--cream);
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+.cb-badge.show { display: inline-flex; }
+
+/* === TOP BAR === */
+#hud-top {
+  position: fixed;
+  top: 10px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 25;
+}
+#hud-top.hidden { display: none; }
+
+.top-group {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  pointer-events: auto;
+}
+
+.icon-circle-btn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+/* === RIGHT FLOOR SWITCHER (2F / 1F) === */
+#floor-switch {
+  position: fixed;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  z-index: 22;
+}
+#floor-switch.hidden { display: none; }
+.floor-pill {
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  border: 2px solid rgba(255, 248, 238, 0.25);
+  background: var(--plum-glass);
+  color: var(--cream);
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 5px 14px rgba(10, 6, 22, 0.38);
+}
+.floor-pill.active {
+  background: var(--lavender);
+  color: var(--ink);
+  border-color: var(--cream);
+}
+
+/* === BOTTOM BAR (Cozy Byte Square Icon Cards + Center Progress + Mint Front Desk CTA) === */
+#hud-bottom {
+  position: fixed;
+  bottom: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+  z-index: 22;
+}
+#hud-bottom.hidden { display: none; }
+
+.dock-cards {
+  display: flex;
+  gap: 7px;
+  pointer-events: auto;
+}
+.sq-card-btn {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  background: linear-gradient(180deg, var(--cream) 0%, #ede3ff 100%);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 5px 14px rgba(15, 10, 30, 0.34);
+  font-family: inherit;
+}
+.sq-card-btn:active { transform: scale(0.94); }
+.sq-card-btn .ic { font-size: 21px; line-height: 1; }
+.sq-card-btn .lb { font-size: 10.5px; font-weight: 900; }
+
+.center-status-pill {
+  pointer-events: auto;
+  margin-bottom: 6px;
+}
+@media (max-width: 680px) {
+  .center-status-pill { display: none; }
+}
+
+.cta-dock {
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+.cta-big {
+  position: relative;
+  padding: 13px 18px;
+  border-radius: 18px;
+  font-size: 13.5px;
+}
+
+/* === BUILD MODE FLOATING BAR === */
+#build-bar {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  display: none;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12px;
+  z-index: 28;
+}
+#build-bar.open { display: flex; }
+
+.build-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.build-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+.build-actions-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.build-circle-btn {
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 2px solid #ffffff;
+  background: var(--plum-glass);
+  color: var(--cream);
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+.build-catalog-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-width: min(860px, 95vw);
+  padding: 8px 10px;
+  border-radius: 20px;
+  background: rgba(28, 20, 44, 0.94);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(255, 248, 238, 0.22);
+  box-shadow: 0 10px 28px rgba(8, 5, 18, 0.52);
+}
+.build-chip {
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border-radius: 13px;
+  background: var(--cream);
+  color: var(--ink);
+  border: 2px solid transparent;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.build-chip.active {
+  border-color: var(--mint-deep);
+  background: #d1fae5;
+}
+
+/* === FULL-VIEW SUB-SCREENS (Front Desk, Overhead Kitchen, Dust Maintenance) === */
+.subview-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: none;
+  flex-direction: column;
+  padding: 14px;
+  background: radial-gradient(circle at top, #312550 0%, #1d1633 100%);
+  color: var(--cream);
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+.subview-overlay.open { display: flex; }
+
+.subview-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-shrink: 0;
+}
+
+/* Front Desk Scene Card */
+.frontdesk-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  max-width: 660px;
+  width: 100%;
+  margin: 0 auto;
+}
+.fd-window-view {
+  width: 100%;
+  border-radius: 24px;
+  padding: 18px;
+  background: linear-gradient(180deg, #251d44 0%, #3b2a58 55%, #6b4834 55%, #593b2a 100%);
+  border: 2px solid rgba(255, 248, 238, 0.22);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  position: relative;
+}
+.fd-avatar {
+  width: 112px;
+  height: 112px;
+  border-radius: 24px;
+  border: 3px solid var(--cream);
+  object-fit: cover;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+}
+.fd-bubble {
+  background: var(--cream);
+  color: var(--ink);
+  border-radius: 18px;
+  padding: 11px 16px;
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.5;
+  text-align: center;
+  max-width: 520px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+}
+.seat-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+  gap: 8px;
+}
+
+/* Overhead Kitchen Stage (Cozy Byte "Stir in circles!") */
+.kitchen-layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 230px 1fr;
+  gap: 14px;
+  max-width: 860px;
+  width: 100%;
+  margin: 0 auto;
+}
+@media (max-width: 700px) {
+  .kitchen-layout { grid-template-columns: 1fr; }
+}
+.ticket-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ticket-card {
+  background: var(--plum-glass);
+  border: 2px solid rgba(255, 248, 238, 0.16);
+  border-radius: 18px;
+  padding: 10px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.ticket-card.active {
+  border-color: var(--mint);
+  box-shadow: 0 0 0 2px rgba(110, 231, 200, 0.35);
+}
+.cook-counter {
+  background: linear-gradient(180deg, #fff8ee 0%, #f1e4cf 100%);
+  color: var(--ink);
+  border-radius: 24px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+.burner-ring {
+  position: relative;
+  width: 166px;
+  height: 166px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fb923c 0%, #ea580c 58%, #241838 66%, #1f1730 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  touch-action: none;
+  box-shadow: 0 0 28px rgba(249, 115, 22, 0.45);
+}
+.burner-pot {
+  width: 122px;
+  height: 122px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 35%, #fef08a 0%, #f59e0b 65%, #b45309 100%);
+  border: 6px solid #475569;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 34px;
+}
+.stir-bar-wrap {
+  width: 100%;
+  max-width: 300px;
+  height: 14px;
+  border-radius: 999px;
+  background: #e5d8c5;
+  overflow: hidden;
+}
+.stir-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #fb923c, #6ee7c8);
+  transition: width 0.08s linear;
+}
+.toppings-row {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* Dust-Spray Maintenance View */
+.pc-case-box {
+  position: relative;
+  width: min(360px, 90vw);
+  height: 280px;
+  border-radius: 24px;
+  background: linear-gradient(145deg, #2b243f 0%, #181426 100%);
+  border: 3px solid #6b5b95;
+  box-shadow: inset 0 0 40px rgba(196, 181, 253, 0.25), 0 12px 32px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  touch-action: none;
+  margin: 0 auto;
+}
+.rgb-fan {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 144px;
+  height: 144px;
+  margin: -72px 0 0 -72px;
+  border-radius: 50%;
+  border: 8px solid #c084fc;
+  box-shadow: 0 0 26px rgba(192, 132, 252, 0.75);
+  background: conic-gradient(from 0deg, #3b2d56 0 45deg, #584382 45deg 90deg, #3b2d56 90deg 135deg, #584382 135deg 180deg, #3b2d56 180deg 225deg, #584382 225deg 270deg, #3b2d56 270deg 315deg, #584382 315deg 360deg);
+  animation: spinFan 2.4s linear infinite;
+}
+@keyframes spinFan { to { transform: rotate(360deg); } }
+.dust-puff {
+  position: absolute;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(203, 213, 225, 0.92), rgba(148, 163, 184, 0.7));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  cursor: pointer;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+.dust-puff.gone { transform: scale(1.6); opacity: 0; pointer-events: none; }
+
+/* === MODALS (Shop, Staff, Regulars, Stamps, Dawn Receipt, Title) === */
+.cb-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(18, 12, 32, 0.62);
+  backdrop-filter: blur(5px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  z-index: 60;
+}
+.cb-modal-backdrop.open { display: flex; }
+
+.cb-modal {
+  width: min(560px, 95vw);
+  max-height: 86vh;
+  overflow: hidden;
+  background: var(--cream);
+  color: var(--ink);
+  border-radius: 26px;
+  box-shadow: 0 18px 46px rgba(10, 6, 22, 0.52);
+  display: flex;
+  flex-direction: column;
+}
+.cb-modal-head {
+  padding: 14px 18px;
+  background: var(--plum-solid);
+  color: var(--cream);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.cb-modal-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  touch-action: pan-y;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cb-item-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+.cb-card {
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 12px;
+  box-shadow: 0 3px 10px rgba(36, 24, 56, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Dawn Paper Receipt */
+.receipt-paper {
+  background: #fffdf8;
+  border-radius: 18px;
+  padding: 16px;
+  border: 2px dashed #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 800;
+}
+.receipt-row {
+  display: flex;
+  justify-content: space-between;
+}
+
+/* Toast */
+#cozy-toast {
+  position: fixed;
+  top: 58px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-8px);
+  z-index: 70;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+#cozy-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Cozy Title Overlay */
+#cozy-title {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: rgba(24, 18, 42, 0.56);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+#cozy-title.hidden { display: none; }
+.cozy-title-card {
+  width: min(460px, 94vw);
+  background: var(--cream);
+  border-radius: 28px;
+  padding: 20px;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(10, 6, 22, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}

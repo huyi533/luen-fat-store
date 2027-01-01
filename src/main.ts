@@ -1,58 +1,57 @@
-import './ui/win95.css';
-import { IsoCanvasView } from './renderer/IsoCanvasView';
+import './ui/cozy.css';
+import { CozyDioramaCanvas } from './renderer/CozyDioramaCanvas';
 import { ShopAudioEngine } from './systems/audio';
-import { loadSaveData, TycoonSimulation } from './systems/simulation';
-import { AppUI } from './ui/AppUI';
+import { CozySimulation, loadCozySave } from './systems/cozySim';
+import { CozyAppUI } from './ui/CozyAppUI';
 
 function boot(): void {
-  const appRoot = document.getElementById('app')!;
-  const save = loadSaveData();
+  const root = document.getElementById('app')!;
+  const save = loadCozySave();
   const audio = new ShopAudioEngine();
-  audio.enabled = save.bgmOn;
+  audio.enabled = save.radio !== 'off';
 
-  let view!: IsoCanvasView;
-  let ui!: AppUI;
+  let diorama!: CozyDioramaCanvas;
+  let ui!: CozyAppUI;
 
-  const sim = new TycoonSimulation(save, {
-    onFloatText: (x, y, text, color) => view?.addFloatingText(x, y, text, color),
-    onLog: () => ui?.updateHud(),
-    onDialogue: (speaker, portrait, text) => ui?.showDialogue(speaker, portrait, text),
-    onDayEnd: (summary) => ui?.showDaySummary(summary),
-    onSound: (sfx) => {
-      if (sfx === 'coin') audio.playCoin();
-      else if (sfx === 'pop') audio.playPop();
-      else if (sfx === 'sizzle') audio.playSizzle();
-      else if (sfx === 'bell') audio.playDoorChime();
-      else if (sfx === 'cat') audio.playCatPurr();
-      else if (sfx === 'error') audio.playError();
-      else if (sfx === 'success') audio.playSuccess();
+  const sim = new CozySimulation(save, {
+    onToast: (msg) => ui?.showToast(msg),
+    onFloat: (floor, gx, gy, text, color) => diorama?.addFloat(floor, gx, gy, text, color),
+    onReceipt: (receipt) => ui?.showReceipt(receipt),
+    onSound: (s) => {
+      if (s === 'coin') audio.playCoin();
+      else if (s === 'pop') audio.playPop();
+      else if (s === 'bell') audio.playDoorChime();
+      else if (s === 'sizzle') audio.playSizzle();
+      else if (s === 'cat') audio.playCatPurr();
+      else if (s === 'success') audio.playSuccess();
     },
   });
 
-  ui = new AppUI(appRoot, sim, audio, () => boot());
-  view = new IsoCanvasView(ui.getCanvas(), sim, {
-    onTapFishballWarmer: () => ui.openCookingResearch(),
-    onDragStateChanged: (name) => ui.setDragBanner(name),
+  ui = new CozyAppUI(root, sim, audio, () => boot());
+  diorama = new CozyDioramaCanvas(ui.getCanvas(), sim, {
+    onTapCounter: () => ui.openFrontDesk(),
+    onTapMaintenance: (uid) => ui.openMaintenance(uid),
+    onSelectBuildItem: () => ui.renderBuildBar(),
+    onPlaceOrMoveToTile: (gx, gy) => ui.handleBuildTileTap(gx, gy),
   });
+  ui.bindDiorama(diorama);
 
   let last = performance.now();
-  let hudTimer = 0;
-
+  let hudAcc = 0;
   const loop = (now: number) => {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
 
     sim.step(dt);
-    view.render(dt);
+    diorama.render(dt);
 
-    hudTimer += dt;
-    if (hudTimer >= 0.25) {
-      hudTimer = 0;
-      if (sim.isOpen) ui.updateHud();
+    hudAcc += dt;
+    if (hudAcc >= 0.25) {
+      hudAcc = 0;
+      if (sim.running) ui.updateHud();
     }
     requestAnimationFrame(loop);
   };
-
   requestAnimationFrame(loop);
 }
 

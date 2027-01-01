@@ -1,4 +1,4 @@
-import type { WeatherMode } from '../data/types';
+export type WeatherMode = 'clear' | 'rain' | 'typhoon';
 
 /**
  * Retro Hong Kong Lo-Fi Web Audio Engine:
