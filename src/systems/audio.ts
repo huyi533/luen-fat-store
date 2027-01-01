@@ -1,11 +1,10 @@
-import type { ShopSettings, WeatherMode } from '../data/types';
+import type { WeatherMode } from '../data/types';
 
 /**
  * Retro Hong Kong Lo-Fi Web Audio Engine:
  * - Warm electric-piano / pentatonic nostalgic Cantopop-style chord loop
  * - Dynamic rain / typhoon wind ambience + subtle refrigerator hum
  * - Crisp tactile Foley SFX (shutter, bottle clink, sizzle, register bell, cat purr, coin)
- * - zh-HK Cantonese Web Speech TTS with cute synth blip fallback
  */
 export class ShopAudioEngine {
   private ctx: AudioContext | null = null;
@@ -20,16 +19,8 @@ export class ShopAudioEngine {
   public enabled = true;
   public voiceMode: 'tts' | 'blip' | 'off' = 'tts';
   public sfxVol = 0.78;
-  public bgmVol = 0.32;
+  public bgmVol = 0.28;
   public voiceVol = 0.75;
-
-  public applySettings(settings: ShopSettings): void {
-    this.sfxVol = settings.sfxVol;
-    this.bgmVol = settings.bgmVol;
-    this.voiceVol = settings.voiceVol;
-    this.voiceMode = settings.voiceMode;
-    this.syncGains();
-  }
 
   public unlock(): void {
     try {
@@ -117,7 +108,7 @@ export class ShopAudioEngine {
 
   public setWeatherAmbience(mode: WeatherMode): void {
     if (!this.ctx || !this.rainGain) return;
-    const target = mode === 'typhoon' ? 0.42 : mode === 'storm' ? 0.28 : mode === 'rain' ? 0.14 : 0.0;
+    const target = mode === 'typhoon' ? 0.42 : mode === 'rain' ? 0.16 : 0.0;
     this.rainGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.4);
   }
 

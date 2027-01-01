@@ -1,135 +1,198 @@
-export type WeatherMode = 'clear' | 'rain' | 'storm' | 'typhoon';
-export type ShopPhase = 'prep' | 'open' | 'closed';
-export type SeasonKey = 'spring' | 'summer' | 'autumn' | 'winter';
+export type WeatherMode = 'clear' | 'rain' | 'typhoon';
+export type GameSpeed = 0 | 1 | 2;
+export type SkuCategory = 'drink' | 'snack' | 'hotfood' | 'icecream';
+export type FloorStyleId = 'wood' | 'checker' | 'mosaic';
 
-export type ProductKind =
-  | 'glass_vitasoy'
-  | 'carton_straw'
-  | 'glass_soda'
-  | 'ice_cream'
-  | 'snack_bag'
-  | 'flat_pack'
-  | 'candy_roll'
-  | 'noodle_pack'
-  | 'fishball_skewer'
-  | 'siumai_skewer';
-
-export interface ProductSKU {
+export interface ProductDef {
   id: string;
   name: string;
   shortName: string;
-  kind: ProductKind;
-  bg: string;
-  acc: string;
-  price: number;
-  cost: number;
-  isDrink: boolean;
-  isIceCream?: boolean;
-  isHotFood?: boolean;
+  category: SkuCategory;
+  icon: string;
+  baseCost: number;
+  basePrice: number;
+  minPrice: number;
+  maxPrice: number;
+  prepTime: number; // seconds
+  tags: string[];
+  color: string;
+  accent: string;
   hasBottleDeposit?: boolean;
-  shelfBadgeColor?: string;
-  description: string;
-}
-
-export interface InventoryItemState {
-  cold?: number;
-  room?: number;
-  qty?: number;
-}
-
-export type InventoryMap = Record<string, InventoryItemState>;
-
-export interface OrderItem {
-  id: string;
-  name: string;
-  wantCold: boolean;
-  isIceCream: boolean;
-  isHotFood: boolean;
-  price: number;
-  picked: boolean;
-}
-
-export interface SeasonInfo {
-  key: SeasonKey;
-  label: string;
-  icon: string;
-  summary: string;
-}
-
-export interface CommunityTrend {
-  id: string;
-  title: string;
-  hint: string;
-  hotIds: string[];
-  season: SeasonInfo;
-  weekdayLabel: string;
-  isWeekend: boolean;
-}
-
-export interface BusinessHoursOption {
-  id: string;
-  label: string;
-  open: number;
-  close: number;
-  tag: string;
-}
-
-export interface UpgradeDef {
-  id: 'tv' | 'fridge' | 'neon' | 'gacha' | 'raffle' | 'warmer';
-  name: string;
-  icon: string;
-  price: number;
+  unlockStars: number;
   desc: string;
 }
 
-export interface ChatChoice {
-  text: string;
-  reply: string;
-  tone: 'good' | 'bad';
-  affinityDelta: number;
-  tipBonus: number;
+export interface ProductMenuState {
+  enabled: boolean;
+  price: number;
+  stock: number;
+  soldToday: number;
+  rating: number; // 1.0 - 5.0 (boosted by hands-on cooking!)
 }
 
-export interface CustomerScenario {
-  quote: string;
-  choices: ChatChoice[];
-}
-
-export interface CustomerOutfit {
-  skin: string;
-  hair: string;
-  hairStyle: 'short' | 'bob' | 'spiky' | 'curly' | 'bun' | 'cap';
-  shirt: string;
-  accent: string;
-  pants: string;
-  isSkirt?: boolean;
-  isShortSleeve?: boolean;
-  hasGlasses?: boolean;
-  hasMustache?: boolean;
-}
-
-export interface CustomerProfile {
+export interface StaffDef {
   id: string;
   name: string;
   role: string;
-  isWalkIn: boolean;
-  portraitUrl?: string;
-  voicePitch: number;
-  voiceRate: number;
-  favIds: string[];
-  outfit: CustomerOutfit;
-  scenarios: CustomerScenario[];
+  wage: number;
+  hireCost: number;
+  speed: number; // tiles/sec
+  skill: number; // work speed multiplier
+  charm: number; // satisfaction bonus
+  shirtColor: string;
+  vestColor: string;
+  hairColor: string;
+  skinColor: string;
+  portraitUrl: string;
+  quote: string;
 }
 
-export interface CreditEntry {
+export type JobType = 'cashier' | 'cook' | 'restock' | 'clean' | 'serve' | 'bottles';
+
+export interface StaffEntity {
   id: string;
-  customerId: string;
+  def: StaffDef;
+  x: number; // iso tile coords
+  y: number;
+  targetX: number;
+  targetY: number;
+  state: 'idle' | 'walking' | 'working';
+  jobType: JobType | null;
+  jobTargetId: string | null;
+  workProgress: number; // 0..1
+  workDuration: number;
+  stamina: number; // 0..100
+  walkPhase: number;
+  facingLeft: boolean;
+  statusLabel: string;
+}
+
+export type CustomerState =
+  | 'approaching'
+  | 'queuing'
+  | 'browsing'
+  | 'ordering_hot'
+  | 'paying'
+  | 'eating'
+  | 'leaving';
+
+export interface CustomerEntity {
+  id: string;
+  name: string;
+  profileId: string;
+  portraitUrl: string;
+  isRegular: boolean;
+  isCritic?: boolean;
+  shirtColor: string;
+  pantsColor: string;
+  hairColor: string;
+  skinColor: string;
+  x: number;
+  y: number;
+  targetX: number;
+  targetY: number;
+  state: CustomerState;
+  wantedSkuId: string;
+  seatIndex: number | null;
+  waitTime: number;
+  maxWait: number;
+  eatTimer: number;
+  walkPhase: number;
+  bubbleIcon: string;
+  bubbleText: string;
+  wantsCredit: boolean;
+  returningBottle: boolean;
+  assignedStaffId: string | null;
+  happy: boolean;
+}
+
+export interface DecorDef {
+  id: string;
+  name: string;
+  icon: string;
+  cost: number;
+  category: 'equipment' | 'decor' | 'floor';
+  floorStyle?: FloorStyleId;
+  appealBonus: number;
+  desc: string;
+}
+
+export interface CreditRecord {
+  id: string;
   customerName: string;
   amount: number;
   dayIssued: number;
   dueDay: number;
   repaid: boolean;
-  note: string;
+  item: string;
+}
+
+export interface DailyLogEntry {
+  time: string;
+  icon: string;
+  text: string;
+  tone: 'good' | 'warn' | 'info';
+}
+
+export interface StreetVehicle {
+  id: string;
+  kind: 'bus' | 'minibus' | 'taxi' | 'car';
+  lane: 0 | 1; // 0 = going SE along road, 1 = going NW
+  pos: number; // -4..26 along road axis
+  speed: number;
+  color: string;
+}
+
+export interface Pedestrian {
+  id: string;
+  pos: number;
+  dir: 1 | -1;
+  speed: number;
+  shirt: string;
+  hair: string;
+  phase: number;
+}
+
+export interface MessSpot {
+  id: string;
+  x: number;
+  y: number;
+  kind: 'puddle' | 'wrapper';
+  assignedStaffId: string | null;
+}
+
+export interface SeatSpot {
+  index: number;
+  x: number;
+  y: number;
+  tableX: number;
+  tableY: number;
+  occupiedBy: string | null;
+  dirty: boolean;
+  assignedStaffId: string | null;
+}
+
+export interface DragTargetZone {
+  id: string;
+  jobType: JobType;
+  label: string;
+  x: number;
+  y: number;
+  targetEntityId: string;
+}
+
+export interface DaySummary {
+  day: number;
+  served: number;
+  missed: number;
+  revenue: number;
+  wages: number;
+  rent: number;
+  net: number;
+  satisfaction: number;
+  stars: number;
+  earlyClosed: boolean;
+  criticNote?: string;
 }
 
 export interface CollectibleDef {
@@ -143,73 +206,25 @@ export interface CollectibleDef {
   perkValue: number;
 }
 
-export interface ShopUpgrades {
-  tv: boolean;
-  fridge: boolean;
-  neon: boolean;
-  gacha: boolean;
-  raffle: boolean;
-  warmer: boolean;
-}
-
-export interface ShopSettings {
-  walkSpeed: number;
-  lookSens: number;
-  joySize: number;
-  sfxVol: number;
-  bgmVol: number;
-  voiceVol: number;
-  voiceMode: 'tts' | 'blip' | 'off';
-  bloomEnabled: boolean;
-  invertX: boolean;
-  invertY: boolean;
-  showPerf: boolean;
-}
-
-export interface DayStats {
-  served: number;
-  missed: number;
-  chatRight: number;
-  chatWrong: number;
-  promoted: number;
-  gross: number;
-  wholesaleSpent: number;
-  bottlesReturned: number;
-  creditGiven: number;
-  creditRepaid: number;
-  hotFoodSold: number;
-  maxCombo: number;
-  earlyClosed: boolean;
-}
-
-export interface ShopSaveData {
+export interface TycoonSaveData {
   version: number;
-  cash: number;
+  shopName: string;
   day: number;
   month: number;
-  weekday: number; // 0=Mon .. 6=Sun
-  openHour: number;
-  closeHour: number;
+  weekday: number;
+  cash: number;
+  stars: number; // 0..3
+  satisfaction: number; // 0..100
   totalServed: number;
-  inventory: InventoryMap;
-  upgrades: ShopUpgrades;
-  affinity: Record<string, number>;
-  promotedIds: string[];
-  gachaCoins: number;
+  floorStyle: FloorStyleId;
+  ownedDecor: string[];
+  hiredStaffIds: string[];
+  menu: Record<string, ProductMenuState>;
   bottlesInCrate: number;
   wholesaleCredit: number;
-  creditLedger: CreditEntry[];
+  creditLedger: CreditRecord[];
   unlockedCollectibles: string[];
-  catLove: number;
-  settings: ShopSettings;
-}
-
-export interface PrepTask {
-  kind: 'jar' | 'bottle' | 'bag' | 'hotfood';
-  title: string;
-  itemName: string;
-  jarId?: string;
-  pieceBg?: string;
-  hotFoodId?: 'curry_fishball' | 'fish_siumai';
-  lore: string;
+  catBuffUntilMin: number;
+  bgmOn: boolean;
+  sfxOn: boolean;
 }
